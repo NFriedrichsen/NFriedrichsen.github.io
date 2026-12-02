@@ -1131,9 +1131,510 @@ reproduce the result of Part A using <code>dplyr</code>.</li>
 <p>When we are finished working with a database, we should disconnect
 from it using the <code>dbDisconnect()</code> function.</p>
 <pre class="r"><code>dbDisconnect(mydb)</code></pre>
-<pre><code>## [1] TRUE</code></pre>
 <hr />
-<p><strong>More will be added on Wednesday</strong></p>
+</div>
+<div id="day-2-joining-tables-in-sql" class="section level1">
+<h1>Day 2: Joining Tables in SQL</h1>
+<p>Today we will focus on retrieving information from multiple tables
+within a database using joins. We have already worked with joins using
+<code>dplyr</code> (back in the Joins lab), so our focus today will
+primarily be on how to perform these same operations using SQL.</p>
+<p>Make sure that you are connected to the database before
+continuing.</p>
+<div id="table-aliases-as" class="section level2">
+<h2>Table Aliases (AS)</h2>
+<p>Recall from last week that we can use the <code>AS</code> keyword to
+temporarily rename columns in the results of a SQL query. We can also
+use <code>AS</code> to temporarily assign names to tables within a
+query.</p>
+<p>For example, consider the following two queries:</p>
+<pre class="r"><code>dbGetQuery(mydb, &quot;SELECT id, date
+                  FROM orders;&quot;)</code></pre>
+<pre><code>##   id   date
+## 1  4 Jan-01
+## 2  8 Feb-01
+## 3 42 Apr-15
+## 4 50 Apr-17
+## 5  4 Apr-18
+## 6  8 Feb-11
+## 7 42 Jul-15
+## 8 50 Jun-17</code></pre>
+<pre class="r"><code>dbGetQuery(mydb, &quot;SELECT a.id, a.date
+                  FROM orders AS a;&quot;)</code></pre>
+<pre><code>##   id   date
+## 1  4 Jan-01
+## 2  8 Feb-01
+## 3 42 Apr-15
+## 4 50 Apr-17
+## 5  4 Apr-18
+## 6  8 Feb-11
+## 7 42 Jul-15
+## 8 50 Jun-17</code></pre>
+<p>These two queries return the same information. In the second query,
+we have temporarily assigned the name <code>a</code> to the
+<code>orders</code> table. We can then use <code>a.id</code> and
+<code>a.date</code> to reference the columns <code>id</code> and
+<code>date</code> from this table, respectively.</p>
+<p>The general notation for referencing a column in a particular table
+is <code>table.column</code>. We can do this with or without assigning
+an alias to the table.</p>
+<pre class="r"><code>dbGetQuery(mydb, &quot;SELECT orders.id, orders.date
+                  FROM orders;&quot;)</code></pre>
+<pre><code>##   id   date
+## 1  4 Jan-01
+## 2  8 Feb-01
+## 3 42 Apr-15
+## 4 50 Apr-17
+## 5  4 Apr-18
+## 6  8 Feb-11
+## 7 42 Jul-15
+## 8 50 Jun-17</code></pre>
+<p>We can also combine table aliases with column aliases.</p>
+<pre class="r"><code>dbGetQuery(mydb, &quot;SELECT a.id AS CustomerID,
+                         a.date AS OrderDate
+                  FROM orders AS a;&quot;)</code></pre>
+<pre><code>##   CustomerID OrderDate
+## 1          4    Jan-01
+## 2          8    Feb-01
+## 3         42    Apr-15
+## 4         50    Apr-17
+## 5          4    Apr-18
+## 6          8    Feb-11
+## 7         42    Jul-15
+## 8         50    Jun-17</code></pre>
+<p>Similarly, we can use <code>a.*</code> to select all columns from the
+table we have assigned the alias <code>a</code>.</p>
+<pre class="r"><code>dbGetQuery(mydb, &quot;SELECT a.*
+                  FROM orders AS a;&quot;)</code></pre>
+<pre><code>##   order id   date
+## 1     1  4 Jan-01
+## 2     2  8 Feb-01
+## 3     3 42 Apr-15
+## 4     4 50 Apr-17
+## 5    11  4 Apr-18
+## 6    12  8 Feb-11
+## 7    13 42 Jul-15
+## 8    14 50 Jun-17</code></pre>
+<p>While assigning aliases to tables may seem unnecessary when working
+with a single table, this becomes particularly useful when working with
+multiple tables that may contain columns with the same names. It also
+allows us to avoid repeatedly typing out potentially long table
+names.</p>
+<p><strong>Question 9:</strong> Using the <code>week9professors</code>
+table, write a SQL query that accomplishes the following:</p>
+<ul>
+<li>Assign the table the alias <code>a</code>.</li>
+<li>Retrieve only the professor IDs and department IDs using the table
+alias.</li>
+<li>Rename the resulting columns <code>ProfessorID</code> and
+<code>DepartmentID</code>.</li>
+<li>Sort the results by professor ID in descending order.</li>
+</ul>
+</div>
+</div>
+<div id="joining-tables" class="section level1">
+<h1>Joining Tables</h1>
+<div id="review-of-joins" class="section level2">
+<h2>Review of Joins</h2>
+<p>Recall that we often store related information in separate tables
+within a relational database. We can combine information from these
+tables by performing joins based on matching values of one or more
+variables (keys).</p>
+<p>Let’s take another look at the <code>customers</code> and
+<code>orders</code> tables we worked with on Day 1.</p>
+<pre class="r"><code>dbGetQuery(mydb, &quot;SELECT * FROM customers;&quot;)</code></pre>
+<pre><code>##   id    name
+## 1  4   Tukey
+## 2  8 Wickham
+## 3 15   Mason
+## 4 16  Jordan
+## 5 23   Patil
+## 6 42     Cox</code></pre>
+<pre class="r"><code>dbGetQuery(mydb, &quot;SELECT * FROM orders;&quot;)</code></pre>
+<pre><code>##   order id   date
+## 1     1  4 Jan-01
+## 2     2  8 Feb-01
+## 3     3 42 Apr-15
+## 4     4 50 Apr-17
+## 5    11  4 Apr-18
+## 6    12  8 Feb-11
+## 7    13 42 Jul-15
+## 8    14 50 Jun-17</code></pre>
+<p>Both of these tables contain a column called <code>id</code>, which
+represents the customer ID. We can use this column to combine
+information about customers with information about their orders.</p>
+<p>Recall the following types of joins from our previous labs:</p>
+<table>
+<thead>
+<tr class="header">
+<th>SQL</th>
+<th>R / dplyr</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>LEFT JOIN</code></td>
+<td><code>left_join()</code></td>
+</tr>
+<tr class="even">
+<td><code>RIGHT JOIN</code></td>
+<td><code>right_join()</code></td>
+</tr>
+<tr class="odd">
+<td><code>INNER JOIN</code></td>
+<td><code>inner_join()</code></td>
+</tr>
+<tr class="even">
+<td>special syntax</td>
+<td><code>semi_join()</code></td>
+</tr>
+<tr class="odd">
+<td>special syntax</td>
+<td><code>anti_join()</code></td>
+</tr>
+</tbody>
+</table>
+<p>In my experience, the vast majority of joins you will perform will be
+left joins.</p>
+</div>
+<div id="left-joins-left-join" class="section level2">
+<h2>Left Joins (LEFT JOIN)</h2>
+<p>The <code>LEFT JOIN</code> clause is used to perform a left outer
+join. As with a left join in <code>R</code>, we will retain all
+observations from the first (left) table and add information from
+matching observations in the second (right) table.</p>
+<pre class="r"><code>dbGetQuery(mydb, &quot;SELECT *
+                  FROM orders AS a
+                  LEFT JOIN customers AS b ON a.id = b.id;&quot;)</code></pre>
+<pre><code>##   order id   date id    name
+## 1     1  4 Jan-01  4   Tukey
+## 2    11  4 Apr-18  4   Tukey
+## 3     2  8 Feb-01  8 Wickham
+## 4    12  8 Feb-11  8 Wickham
+## 5     3 42 Apr-15 42     Cox
+## 6    13 42 Jul-15 42     Cox
+## 7     4 50 Apr-17 NA    &lt;NA&gt;
+## 8    14 50 Jun-17 NA    &lt;NA&gt;</code></pre>
+<p>There are a few things worth noting about this query:</p>
+<ul>
+<li><code>FROM orders AS a</code> specifies our first (left) table and
+assigns it the alias <code>a</code>.</li>
+<li><code>LEFT JOIN customers AS b</code> specifies our second (right)
+table and assigns it the alias <code>b</code>.</li>
+<li><code>ON a.id = b.id</code> specifies the condition used to match
+observations between the two tables.</li>
+<li><code>SELECT *</code> retrieves all columns from both tables.</li>
+</ul>
+<p>Note that SQL expects us to specify which columns we are using to
+match observations. These columns do not necessarily need to have the
+same names.</p>
+<p>Notice that the resulting table contains two columns called
+<code>id</code>, one from each of the original tables. Also notice that
+there are orders associated with a customer ID of 50, but there is no
+corresponding customer in the <code>customers</code> table. Since we
+performed a left join, these orders are retained and the missing
+information from the <code>customers</code> table is represented using
+<code>NULL</code> (<code>NA</code> when imported into R).</p>
+</div>
+<div id="right-joins-right-join" class="section level2">
+<h2>Right Joins (RIGHT JOIN)</h2>
+<p>A right join works similarly to a left join, except that we retain
+all observations from the second (right) table.</p>
+<pre class="r"><code>dbGetQuery(mydb, &quot;SELECT *
+                  FROM orders AS a
+                  RIGHT JOIN customers AS b ON a.id = b.id;&quot;)</code></pre>
+<pre><code>##   order id   date id    name
+## 1     1  4 Jan-01  4   Tukey
+## 2     2  8 Feb-01  8 Wickham
+## 3     3 42 Apr-15 42     Cox
+## 4    11  4 Apr-18  4   Tukey
+## 5    12  8 Feb-11  8 Wickham
+## 6    13 42 Jul-15 42     Cox
+## 7    NA NA   &lt;NA&gt; 15   Mason
+## 8    NA NA   &lt;NA&gt; 16  Jordan
+## 9    NA NA   &lt;NA&gt; 23   Patil</code></pre>
+<p>Notice that we now retain customers who have not placed any orders,
+but we no longer retain orders associated with customer ID 50.</p>
+</div>
+<div id="inner-joins-inner-join" class="section level2">
+<h2>Inner Joins (INNER JOIN)</h2>
+<p>An inner join only retains observations for which there is a match
+between the two tables.</p>
+<pre class="r"><code>dbGetQuery(mydb, &quot;SELECT *
+                  FROM orders AS a
+                  INNER JOIN customers AS b ON a.id = b.id;&quot;)</code></pre>
+<pre><code>##   order id   date id    name
+## 1     1  4 Jan-01  4   Tukey
+## 2     2  8 Feb-01  8 Wickham
+## 3     3 42 Apr-15 42     Cox
+## 4    11  4 Apr-18  4   Tukey
+## 5    12  8 Feb-11  8 Wickham
+## 6    13 42 Jul-15 42     Cox</code></pre>
+<p>In this case, we only retain orders associated with customers who are
+present in the <code>customers</code> table.</p>
+</div>
+<div id="filtering-joins-semi-and-anti-joins" class="section level2">
+<h2>Filtering Joins (Semi and Anti Joins)</h2>
+<p>Recall that filtering joins match observations between two tables but
+do not add any variables from the second table to the first.</p>
+<ul>
+<li>A <strong>semi join</strong> will keep observations in the first
+table that have a match in the second table.</li>
+<li>An <strong>anti join</strong> will keep observations in the first
+table that do not have a match in the second table.</li>
+</ul>
+<p>Unlike <code>dplyr</code>, MySQL does not have explicit commands for
+semi and anti joins. However, we can accomplish these operations using
+<code>EXISTS</code> and <code>NOT EXISTS</code> within a
+<code>WHERE</code> clause.</p>
+<div id="semi-joins" class="section level3">
+<h3>Semi Joins</h3>
+<p>Suppose we want to retrieve only orders associated with a customer in
+the <code>customers</code> table.</p>
+<pre class="r"><code>dbGetQuery(mydb, &quot;SELECT a.*
+                  FROM orders AS a
+                  WHERE EXISTS (
+                    SELECT *
+                    FROM customers AS b
+                    WHERE a.id = b.id
+                  );&quot;)</code></pre>
+<pre><code>##   order id   date
+## 1     1  4 Jan-01
+## 2     2  8 Feb-01
+## 3     3 42 Apr-15
+## 4    11  4 Apr-18
+## 5    12  8 Feb-11
+## 6    13 42 Jul-15</code></pre>
+<p>The query inside the parentheses is referred to as a
+<em>subquery</em>. In this example, <code>EXISTS</code> checks whether
+there is at least one observation in <code>customers</code> with a
+matching customer ID for each observation in <code>orders</code>.</p>
+<p>Notice that, unlike an inner join, a semi join does not add any
+columns or produce additional copies of an observation when multiple
+matches exist.</p>
+<p>This is analogous to the following <code>dplyr</code> operation:</p>
+<pre class="r"><code>semi_join(orders, customers, by = &quot;id&quot;)</code></pre>
+</div>
+<div id="anti-joins" class="section level3">
+<h3>Anti Joins</h3>
+<p>Conversely, we can use <code>NOT EXISTS</code> to retrieve orders
+that do <strong>not</strong> have a matching customer in the
+<code>customers</code> table.</p>
+<pre class="r"><code>dbGetQuery(mydb, &quot;SELECT a.*
+                  FROM orders AS a
+                  WHERE NOT EXISTS (
+                    SELECT *
+                    FROM customers AS b
+                    WHERE a.id = b.id
+                  );&quot;)</code></pre>
+<pre><code>##   order id   date
+## 1     4 50 Apr-17
+## 2    14 50 Jun-17</code></pre>
+<p>This is analogous to the following <code>dplyr</code> operation:</p>
+<pre class="r"><code>anti_join(orders, customers, by = &quot;id&quot;)</code></pre>
+<p>Recall that anti joins are particularly useful for identifying
+implicit missing values and investigating inconsistencies between
+tables.</p>
+<hr />
+<p><strong>Question 10:</strong> Refresh yourself as the variables
+listed in the <code>week9...</code> tables.</p>
+<p>Using the week9 tables, write SQL queries to accomplish the
+following:</p>
+<ul>
+<li><strong>Part A:</strong> Use a left join to create a table
+containing the course ID (cid), course name (cname), and name of the
+department offering each course (depname).</li>
+<li><strong>Part B:</strong> Use a left join to create a table
+containing the professor ID (pid), professor name (fname), and course ID
+(cid) of each course assigned to each professor. Make sure that
+professors without assigned courses are still included.</li>
+<li><strong>Part C:</strong> Use a semi join to retrieve the course IDs
+and course names of all courses that have at least one professor
+assigned to them.</li>
+<li><strong>Part D:</strong> Use an anti join to retrieve the course IDs
+and course names of all courses that do not have a professor assigned to
+them.</li>
+</ul>
+</div>
+</div>
+<div id="selecting-columns-when-joining-tables" class="section level2">
+<h2>Selecting Columns When Joining Tables</h2>
+<p>In the previous examples, we used <code>SELECT *</code> to retrieve
+all columns from both tables. However, we will often only want to
+retrieve certain columns from each table.</p>
+<p>Consider our original left join:</p>
+<pre class="r"><code>dbGetQuery(mydb, &quot;SELECT *
+                  FROM orders AS a
+                  LEFT JOIN customers AS b ON a.id = b.id;&quot;)</code></pre>
+<pre><code>##   order id   date id    name
+## 1     1  4 Jan-01  4   Tukey
+## 2    11  4 Apr-18  4   Tukey
+## 3     2  8 Feb-01  8 Wickham
+## 4    12  8 Feb-11  8 Wickham
+## 5     3 42 Apr-15 42     Cox
+## 6    13 42 Jul-15 42     Cox
+## 7     4 50 Apr-17 NA    &lt;NA&gt;
+## 8    14 50 Jun-17 NA    &lt;NA&gt;</code></pre>
+<p>We do not necessarily need both copies of the <code>id</code> column
+in our resulting table. Instead, we might want to retain all of the
+information from the <code>orders</code> table and only add the customer
+name from the <code>customers</code> table.</p>
+<pre class="r"><code>dbGetQuery(mydb, &quot;SELECT a.*, b.name
+                  FROM orders AS a
+                  LEFT JOIN customers AS b ON a.id = b.id;&quot;)</code></pre>
+<pre><code>##   order id   date    name
+## 1     1  4 Jan-01   Tukey
+## 2    11  4 Apr-18   Tukey
+## 3     2  8 Feb-01 Wickham
+## 4    12  8 Feb-11 Wickham
+## 5     3 42 Apr-15     Cox
+## 6    13 42 Jul-15     Cox
+## 7     4 50 Apr-17    &lt;NA&gt;
+## 8    14 50 Jun-17    &lt;NA&gt;</code></pre>
+<p>Here, <code>a.*</code> retrieves all columns from the
+<code>orders</code> table, while <code>b.name</code> retrieves only the
+<code>name</code> column from the <code>customers</code> table.</p>
+<p>We can also select and rename individual columns from either
+table.</p>
+<pre class="r"><code>dbGetQuery(mydb, &quot;SELECT a.id AS CustomerID,
+                         a.date AS OrderDate,
+                         b.name AS CustomerName
+                  FROM orders AS a
+                  LEFT JOIN customers AS b ON a.id = b.id;&quot;)</code></pre>
+<pre><code>##   CustomerID OrderDate CustomerName
+## 1          4    Jan-01        Tukey
+## 2          4    Apr-18        Tukey
+## 3          8    Feb-01      Wickham
+## 4          8    Feb-11      Wickham
+## 5         42    Apr-15          Cox
+## 6         42    Jul-15          Cox
+## 7         50    Apr-17         &lt;NA&gt;
+## 8         50    Jun-17         &lt;NA&gt;</code></pre>
+</div>
+<div id="combining-joins-with-other-sql-clauses" class="section level2">
+<h2>Combining Joins with Other SQL Clauses</h2>
+<p>We can combine joins with the other SQL operations we learned on Day
+1. For example, we might want to sort the results of our left join by
+customer name in descending order and only retrieve the first five
+observations.</p>
+<pre class="r"><code>dbGetQuery(mydb, &quot;SELECT a.*, b.name
+                  FROM orders AS a
+                  LEFT JOIN customers AS b ON a.id = b.id
+                  ORDER BY b.name DESC
+                  LIMIT 5;&quot;)</code></pre>
+<pre><code>##   order id   date    name
+## 1    12  8 Feb-11 Wickham
+## 2     2  8 Feb-01 Wickham
+## 3    11  4 Apr-18   Tukey
+## 4     1  4 Jan-01   Tukey
+## 5     3 42 Apr-15     Cox</code></pre>
+<p>We can also filter the results of a join using <code>WHERE</code>.
+For example, the following query allows us to identify orders for which
+we do not have corresponding customer information.</p>
+<pre class="r"><code>dbGetQuery(mydb, &quot;SELECT a.*, b.name
+                  FROM orders AS a
+                  LEFT JOIN customers AS b ON a.id = b.id
+                  WHERE b.id IS NULL;&quot;)</code></pre>
+<pre><code>##   order id   date name
+## 1     4 50 Apr-17 &lt;NA&gt;
+## 2    14 50 Jun-17 &lt;NA&gt;</code></pre>
+<p>The general structure of our SQL queries now looks like the
+following:</p>
+<pre class="sql"><code>SELECT column(s)
+FROM table
+JOIN table ON condition(s)
+WHERE condition(s)
+ORDER BY column(s)
+LIMIT number;</code></pre>
+<p>As before, we do not need to include every clause in every query.
+However, when we do use multiple clauses, they must appear in the order
+shown above.</p>
+<p><strong>Question 11:</strong> Using the <code>week9professors</code>
+and <code>week9departments</code> tables, complete the following:</p>
+<ul>
+<li><strong>Part A:</strong> Write a left join in SQL to add the
+department name to the data in the professors table. Sort the results by
+professor ID and return the first five observations.</li>
+<li><strong>Part B:</strong> Do the same thing using <code>dplyr</code>
+with the tables saved in Question 7.</li>
+<li><strong>Part C:</strong> Are the resulting tables the same? If so,
+why? If not, what differences are there? Hint:
+<code>all.equal</code></li>
+<li><strong>Part D:</strong> Write a single SQL query to retrieve only
+the professor IDs and department names for professors in the Chemistry
+department.</li>
+</ul>
+</div>
+</div>
+<div id="joining-multiple-tables" class="section level1">
+<h1>Joining Multiple Tables</h1>
+<p>We are not limited to joining two tables at a time. We can perform
+multiple joins within a single SQL query by including additional
+<code>JOIN</code> clauses.</p>
+<p>The general format for joining three tables might look something like
+the following:</p>
+<pre class="sql"><code>SELECT a.*, b.column, c.column
+FROM table1 AS a
+LEFT JOIN table2 AS b ON a.key = b.key
+LEFT JOIN table3 AS c ON b.key = c.key;</code></pre>
+<p>Notice that when performing the second join, we can reference columns
+from either of the tables that we have already joined. Which columns we
+use will depend on the relationships between the tables and what
+information we are interested in retrieving.</p>
+<p>This is analogous to performing multiple joins within a single
+<code>dplyr</code> pipeline.</p>
+<div id="r-vs-sql" class="section level2">
+<h2>R vs SQL</h2>
+<p>For the remaining questions, we will be working with all four of the
+<code>week9</code> tables. Recall that these tables contain information
+about professors, departments, courses, and which professors teach which
+courses.</p>
+<p>Take a moment to examine these tables again and identify the
+variables that can be used to join them.</p>
+<pre class="r"><code>dbListFields(mydb, &quot;week9professors&quot;)</code></pre>
+<pre><code>## [1] &quot;pid&quot;   &quot;fname&quot; &quot;email&quot; &quot;did&quot;</code></pre>
+<pre class="r"><code>dbListFields(mydb, &quot;week9profcourses&quot;)</code></pre>
+<pre><code>## [1] &quot;pid&quot; &quot;cid&quot;</code></pre>
+<pre class="r"><code>dbListFields(mydb, &quot;week9courses&quot;)</code></pre>
+<pre><code>## [1] &quot;cid&quot;   &quot;cname&quot; &quot;did&quot;</code></pre>
+<pre class="r"><code>dbListFields(mydb, &quot;week9departments&quot;)</code></pre>
+<pre><code>## [1] &quot;did&quot;     &quot;depname&quot;</code></pre>
+<p><strong>Question 12:</strong> Using <code>R</code>, do the following
+steps to create a table consisting of only <code>pid</code>,
+<code>cname</code>, and <code>depname</code>.</p>
+<ul>
+<li><strong>Part A:</strong> First create a table by left joining
+professors and profcourses.</li>
+<li><strong>Part B:</strong> Create a table by left joining the table
+from Part A and courses. At this point you should be able to match
+<code>pid</code> and <code>cname</code>.</li>
+<li><strong>Part C:</strong> Create a table by left joining the table
+from Part B and departments using the foreign key from professors. Keep
+only the three columns we care about. Sort the dataset by
+<code>depname</code> (ascending), then <code>pid</code> (descending),
+then <code>cname</code> (ascending).</li>
+<li><strong>Part D:</strong> Create a table by left joining the table
+from Part B and departments using the foreign key from courses. Keep
+only the three columns we care about. Sort the dataset by
+<code>depname</code> (ascending), then <code>pid</code> (descending),
+then <code>cname</code> (ascending).</li>
+<li><strong>Part E:</strong> Are these tables the same? If so, prove it.
+If not, filter the data to the <code>pid</code> corresponding to
+Professor Rebelsky (3). Which courses are different? Which table is
+“correct”? Justify your answer.</li>
+</ul>
+<p><strong>Question 13:</strong> Repeat Question 12 using SQL. Do you
+get the same results in each part? For Parts C and D, you should be able
+to accomplish all of the necessary operations within a single SQL query
+for each part.</p>
+</div>
+</div>
+<div id="disconnecting-from-the-database-1" class="section level1">
+<h1>Disconnecting from the Database</h1>
+<p>As always, you should disconnect from the database when you are
+finished working with it.</p>
+<pre class="r"><code>dbDisconnect(mydb)</code></pre>
+<pre><code>## [1] TRUE</code></pre>
 </div>
 
 
