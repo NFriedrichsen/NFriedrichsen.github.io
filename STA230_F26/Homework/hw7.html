@@ -429,7 +429,29 @@ double-check that the two datasets are the same.</p>
 </div>
 <div id="question-4" class="section level3">
 <h3>Question #4</h3>
-<p>To be added on Monday 12/07.</p>
+<p>I have decided <em>not</em> to add an extra question for this
+homework.</p>
+<!-- Modify your Question 3 query to get an appropriate data table and recreate the following graph with `ggplot2`. You may not use `mutate` or other `dplyr` functions, all necessary filtering, variable creation, and counting should be in SQL.  -->
+<!-- *Note*: Color/factor order for Departure Time does not need to match. -->
+<!-- ```{r} -->
+<!-- keepdata=Q2data%>% -->
+<!--   group_by(airline)%>% -->
+<!--   summarize(Counts=n())%>% -->
+<!--   filter(Counts>25) -->
+<!-- plotdata<-Q2data%>% -->
+<!--   mutate(timeOfDepart=sign(timeOfDepart-11.5))%>% -->
+<!--   mutate(timeOfDepart=as.factor(timeOfDepart))%>% -->
+<!--   semi_join(x=.,y=keepdata,by="airline") -->
+<!--   #filter(airline=="American Airlines Inc."&timeOfDepart==1) -->
+<!-- ggplot(data = plotdata, aes(x = temperature, fill=timeOfDepart))+ -->
+<!--   geom_histogram(aes(y=after_stat(count)),bins=3,alpha=.25)+ -->
+<!--   facet_wrap(~airline)+ -->
+<!--   theme_void()+ -->
+<!--   scale_fill_manual(values=c("black","red"),name="Departure Time",labels=c("Morning","Afternoon"))+ -->
+<!--   theme(axis.title.x=element_text(),axis.title.y=element_text(angle=90))+ -->
+<!--   labs(x="Temperature", y="Flights")+ -->
+<!--   ggtitle("Flights by Temperature and Departure Time for October 09, 2013") -->
+<!-- ``` -->
 <!-- Modify your Question 3 query to get an appropriate data table and recreate the following graph with `ggplot2`. You may not use `mutate` or other `dplyr` functions, all necessary filtering, variable creation, and counting should be in SQL.  -->
 <!-- *Note*: Color/factor order for Departure Time does not need to match. -->
 <!-- ```{r} -->
